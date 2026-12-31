@@ -1,0 +1,43 @@
+{
+  // Least-privilege ACL example. Placeholders only.
+  // ACLs are default-deny once a policy file exists; drops are silent.
+  "groups": {
+    "group:admins": ["alice@example.com"],
+    "group:family": ["alice@example.com", "bob@example.com"]
+  },
+  "tagOwners": {
+    "tag:server": ["group:admins"],
+    "tag:jump": ["group:admins"],
+    "tag:iot": ["group:admins"]
+  },
+  "acls": [
+    // Admins: SSH to servers and the jump host
+    {
+      "action": "accept",
+      "src": ["group:admins"],
+      "dst": ["tag:server:22", "tag:jump:22"]
+    },
+    // Jump host: RDP to one LAN workstation (example IP)
+    {
+      "action": "accept",
+      "src": ["tag:jump"],
+      "dst": ["192.168.1.50:3389"]
+    },
+    // Family: HTTPS services on servers only
+    {
+      "action": "accept",
+      "src": ["group:family"],
+      "dst": ["tag:server:443"]
+    },
+    // IoT devices can talk to nothing; they only receive.
+    // (No rule with src tag:iot = default deny outbound initiation.)
+  ],
+  "ssh": [
+    {
+      "action": "accept",
+      "src": ["group:admins"],
+      "dst": ["tag:server", "tag:jump"],
+      "users": ["alice"]
+    }
+  ]
+}

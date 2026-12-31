@@ -1,0 +1,36 @@
+# Headscale + Caddy reverse proxy (automatic TLS).
+# Placeholders only: replace headscale.example.com with your domain.
+# Pin image versions in real use instead of :latest.
+
+services:
+  headscale:
+    image: headscale/headscale:latest
+    container_name: headscale
+    restart: unless-stopped
+    command: serve
+    volumes:
+      - ./config:/etc/headscale
+      - ./data:/var/lib/headscale
+    ports:
+      # Control plane stays private behind the reverse proxy.
+      - "127.0.0.1:8080:8080"
+      # Embedded DERP STUN — must be reachable over UDP.
+      - "3478:3478/udp"
+
+  caddy:
+    image: caddy:2
+    container_name: caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - headscale
+
+volumes:
+  caddy_data:
+  caddy_config:
